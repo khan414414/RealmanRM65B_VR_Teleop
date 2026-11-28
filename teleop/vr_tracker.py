@@ -587,7 +587,7 @@ class VRTracker:
         )
 
     def resume(self, input_anchor: Sequence[float]) -> None:
-        """Anchor the hand and the current joint configuration on Trigger press."""
+        """Anchor the hand and current joints when a B-start session begins."""
 
         try:
             controller = self._controller_input(input_anchor)

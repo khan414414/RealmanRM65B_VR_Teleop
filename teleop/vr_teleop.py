@@ -27,11 +27,11 @@ INPUT_INVALID_PREFIX = b"#VR_INPUT_INVALID "
 
 @dataclass(frozen=True)
 class ControllerSample:
-    """One native Unity/XR frame, optionally carrying protocol-v2 timing."""
+    """One Unity/XR frame carrying the latched B-start/A-stop state."""
 
     position: tuple[float, float, float]
     rotation: tuple[float, float, float, float]
-    trigger_held: bool
+    tracking_enabled: bool
     sequence_id: Optional[int] = None
     unity_time_s: Optional[float] = None
 
@@ -57,7 +57,7 @@ def parse_controller_line(line):
     return ControllerSample(
         position=tuple(values[:3]),
         rotation=tuple(values[3:7]),
-        trigger_held=bool(values[7]),
+        tracking_enabled=bool(values[7]),
         sequence_id=sequence_id,
         unity_time_s=unity_time_s,
     )
@@ -194,11 +194,11 @@ class SafetyWarningReporter:
         self._last_message = None
 
 
-def process_controller_sample(teleop, position, rotation, trigger_held):
-    """Process one controller sample without issuing a robot stop command."""
+def process_controller_sample(teleop, position, rotation, tracking_enabled):
+    """Advance or pause tracking according to Unity's latched session state."""
 
     controller = position + rotation
-    if trigger_held:
+    if tracking_enabled:
         if teleop.paused:
             teleop.resume(controller)
         return teleop.track(controller)
@@ -262,9 +262,9 @@ def main():
                 warning_reporter = SafetyWarningReporter()
                 calibrator = GuidedPositionCalibrator()
                 key_reader = ConsoleKeyReader()
-                calibration_waiting_for_release = False
-                tracking_requires_release = False
-                latest_trigger_state = None
+                calibration_waiting_for_stop = False
+                tracking_requires_stop = False
+                latest_tracking_state = None
                 if key_reader.available:
                     print(
                         "Press Q in this terminal to start VR calibration "
@@ -286,19 +286,19 @@ def main():
                     for key in key_reader.poll():
                         lower_key = key.lower()
                         if lower_key == "q":
-                            if calibrator.active or calibration_waiting_for_release:
+                            if calibrator.active or calibration_waiting_for_stop:
                                 print("VR calibration is already active.")
                                 continue
                             if not teleop.paused:
                                 teleop.pause()
                                 print("Pausing command generation for calibration...")
-                            tracking_requires_release = True
-                            if latest_trigger_state is False:
+                            tracking_requires_stop = True
+                            if latest_tracking_state is False:
                                 print(calibrator.start().message)
                             else:
-                                calibration_waiting_for_release = True
+                                calibration_waiting_for_stop = True
                                 print(
-                                    "VR calibration requested. Release the Trigger "
+                                    "VR calibration requested. Press A "
                                     "to enter calibration mode."
                                 )
                         elif key in ("\r", "\n"):
@@ -318,22 +318,22 @@ def main():
                                 )
                             else:
                                 calibrator.finish()
-                                tracking_requires_release = True
+                                tracking_requires_stop = True
                                 print(
-                                    "VR calibration saved and enabled. Release the "
-                                    "Trigger once before resuming tracking."
+                                    "VR calibration saved and enabled. Press A, "
+                                    "then press B to resume tracking."
                                 )
                         elif lower_key == "r" and calibrator.active:
                             print(calibrator.redo().message)
                         elif key == "\x1b" and (
-                            calibrator.active or calibration_waiting_for_release
+                            calibrator.active or calibration_waiting_for_stop
                         ):
-                            calibration_waiting_for_release = False
+                            calibration_waiting_for_stop = False
                             if calibrator.active:
                                 print(calibrator.cancel().message)
                             else:
                                 print("VR calibration request cancelled.")
-                            tracking_requires_release = True
+                            tracking_requires_stop = True
 
                     timeout = scheduler.timeout(time.perf_counter())
                     # Winsock's timed select can overrun the control period. Use
@@ -361,9 +361,9 @@ def main():
                             if raw_record.startswith(INPUT_INVALID_PREFIX):
                                 latest_sample = None
                                 latest_sample_received_at = None
-                                latest_trigger_state = None
-                                tracking_requires_release = True
-                                calibration_waiting_for_release = False
+                                latest_tracking_state = None
+                                tracking_requires_stop = True
+                                calibration_waiting_for_stop = False
                                 if not teleop.paused:
                                     teleop.pause()
                                 if calibrator.active:
@@ -372,7 +372,7 @@ def main():
                                     "ascii", errors="replace"
                                 ).strip()
                                 warning_reporter.report(
-                                    "VR tracking lost; release Trigger after tracking "
+                                    "VR tracking lost; press A then B after tracking "
                                     f"recovers: {reason}"
                                 )
                                 continue
@@ -388,16 +388,22 @@ def main():
 
                             received_at = time.perf_counter()
                             frequency_reporter.observe_sample(sample)
-                            latest_trigger_state = sample.trigger_held
-                            if calibration_waiting_for_release:
-                                if not sample.trigger_held:
-                                    calibration_waiting_for_release = False
+                            latest_tracking_state = sample.tracking_enabled
+                            if not sample.tracking_enabled:
+                                tracking_requires_stop = False
+                                if not teleop.paused:
+                                    teleop.pause()
+                                    print("Pausing command generation...")
+                                warning_reporter.clear()
+                            if calibration_waiting_for_stop:
+                                if not sample.tracking_enabled:
+                                    calibration_waiting_for_stop = False
                                     print(calibrator.start().message)
                                 continue
 
                             if calibrator.active:
-                                if sample.trigger_held:
-                                    tracking_requires_release = True
+                                if sample.tracking_enabled:
+                                    tracking_requires_stop = True
                                 try:
                                     update = calibrator.observe(sample.position)
                                 except CalibrationError as exc:
@@ -430,19 +436,17 @@ def main():
                         print(frequency_message)
 
                     if (
-                        calibration_waiting_for_release
+                        calibration_waiting_for_stop
                         or calibrator.active
                         or latest_sample is None
                     ):
                         continue
 
-                    if tracking_requires_release:
-                        if latest_sample.trigger_held:
-                            continue
-                        tracking_requires_release = False
+                    if tracking_requires_stop:
+                        continue
 
                     was_paused = teleop.paused
-                    if not latest_sample.trigger_held:
+                    if not latest_sample.tracking_enabled:
                         process_controller_sample(
                             teleop,
                             latest_sample.position,

@@ -682,7 +682,7 @@ class VRTrackerTests(unittest.TestCase):
         np.testing.assert_allclose(self.tracker.target_position, target_before)
         self.assertEqual(len(self.tracker._command_history), history_before)
 
-    def test_trigger_release_pauses_commands_without_calling_robot_stop(self):
+    def test_a_button_stop_pauses_commands_without_calling_robot_stop(self):
         process_controller_sample(
             self.tracker,
             self.anchor[:3].tolist(),
@@ -714,7 +714,7 @@ class ControllerProtocolTests(unittest.TestCase):
         )
         self.assertEqual(sample.position, (1.0, 2.0, 3.0))
         self.assertEqual(sample.rotation, (0.0, 0.0, 0.0, 1.0))
-        self.assertTrue(sample.trigger_held)
+        self.assertTrue(sample.tracking_enabled)
         self.assertIsNone(sample.sequence_id)
 
     def test_parse_timestamped_controller_line(self):
@@ -739,6 +739,10 @@ class ControllerProtocolTests(unittest.TestCase):
             b"5,2,3,0,0,0,1,1,0,3,0.03\n",
             b"6,2,3,0,0,0,1,0,0,4,0.04\n",
             b"7,2,3,0,0,0,1,1,0,5,0.05\n",
+            # A stop and a new B start can arrive in one TCP read. The stop
+            # must pause the old session before the new anchor is established.
+            b"8,2,3,0,0,0,1,0,0,6,0.06\n"
+            b"9,2,3,0,0,0,1,1,0,7,0.07\n",
             b"",
         ]
         client.recv.side_effect = chunks
@@ -781,9 +785,12 @@ class ControllerProtocolTests(unittest.TestCase):
         )
         self.assertEqual(
             tracker.track.call_args_list,
-            [call((x, 2, 3, 0, 0, 0, 1)) for x in (1, 4, 7)],
+            [call((x, 2, 3, 0, 0, 0, 1)) for x in (1, 4, 7, 9)],
         )
-        tracker.pause.assert_called_once_with()
+        self.assertEqual(tracker.resume.call_args_list, [
+            call((x, 2, 3, 0, 0, 0, 1)) for x in (1, 7, 9)
+        ])
+        self.assertEqual(tracker.pause.call_count, 2)
         tracker.keepalive.assert_not_called()
         malformed = [
             args[0] for args, _ in output.call_args_list

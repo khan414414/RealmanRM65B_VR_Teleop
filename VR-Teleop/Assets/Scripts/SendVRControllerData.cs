@@ -12,7 +12,10 @@ public class VRControllerSender : MonoBehaviour
     [SerializeField] private int port = 5555;
 
     [SerializeField] private GameObject controller;
-    [SerializeField] private InputActionProperty trackingButton;
+
+    private InputAction startTrackingAction;
+    private InputAction stopTrackingAction;
+    private bool trackingEnabled = false;
 
     private TcpListener server;
     private TcpClient client;
@@ -22,6 +25,19 @@ public class VRControllerSender : MonoBehaviour
     private long sequenceId = 0;
     private int samplesInRateWindow = 0;
     private double rateWindowStartedAt = 0.0;
+
+    void OnEnable()
+    {
+        trackingEnabled = false;
+        startTrackingAction = new InputAction(
+            "Start Teleoperation", InputActionType.Button,
+            "<XRController>{RightHand}/secondaryButton");
+        stopTrackingAction = new InputAction(
+            "Stop Teleoperation", InputActionType.Button,
+            "<XRController>{RightHand}/primaryButton");
+        startTrackingAction.Enable();
+        stopTrackingAction.Enable();
+    }
 
     void Start()
     {
@@ -64,6 +80,7 @@ public class VRControllerSender : MonoBehaviour
             client = server.EndAcceptTcpClient(ar);
             client.NoDelay = true;
             stream = client.GetStream();
+            trackingEnabled = false;
             samplesInRateWindow = 0;
             rateWindowStartedAt = 0.0;
             Debug.Log("Client connected!");
@@ -81,6 +98,9 @@ public class VRControllerSender : MonoBehaviour
 
     void OnDisable()
     {
+        trackingEnabled = false;
+        startTrackingAction?.Dispose();
+        stopTrackingAction?.Dispose();
         stream?.Close();
         client?.Close();
         server?.Stop();
@@ -90,6 +110,7 @@ public class VRControllerSender : MonoBehaviour
     {
         if (client == null || !client.Connected)
         {
+            trackingEnabled = false;
             if (client != null)
             {
                 client.Close();
@@ -98,6 +119,11 @@ public class VRControllerSender : MonoBehaviour
             WaitForClientConnection();
             return;
         }
+        // A takes priority. B starts a latched session on a new button press.
+        if (stopTrackingAction.IsPressed() || stopTrackingAction.WasPressedThisFrame())
+            trackingEnabled = false;
+        else if (startTrackingAction.WasPressedThisFrame())
+            trackingEnabled = true;
         // Send exactly one sample for each Unity/XR Dynamic Update.  The old
         // 10 ms gate aliased a 120 Hz Meta stream down to roughly 60 Hz and
         // therefore did not produce the advertised 100 Hz.  A sequence ID and
@@ -109,9 +135,8 @@ public class VRControllerSender : MonoBehaviour
         position = new Vector3(position.z, -position.x, position.y);
         rotation = new Quaternion(rotation.z, -rotation.x, rotation.y, -rotation.w);
 
-        // Get button states
-        // Send the Trigger's held state so tracking is active only while pressed.
-        bool button1 = trackingButton.action?.IsPressed() ?? false;
+        // The eighth field carries the latched B-start/A-stop state.
+        bool button1 = trackingEnabled;
         // Keep the ninth protocol field for compatibility, but disable right-hand Grip.
         const bool button2 = false;
 
