@@ -20,6 +20,10 @@ from teleop.rm65_decoupled_ik import (
 )
 
 
+MAX_JOINT_FRAME_STEP_RAD = math.radians(5.0)
+MAX_JOINT_SPEED_RAD_S = math.radians(90.0)
+
+
 class TeleoperationSafetyWarning(RuntimeError):
     """Tracking could not advance without requesting a robot stop."""
 
@@ -39,13 +43,13 @@ class VRTracker:
         smooth_step: float = 0.1,
         pos_mapping: Sequence[float] = (1.0, 1.0, 1.0),
         *,
+        high_follow: bool = False,
         wrist_roll_axis: Sequence[float] = (1.0, 0.0, 0.0),
         wrist_roll_sign: float = 1.0,
         wrist_roll_gain: float = 1.0,
-        max_joint_speed_rad_s: float = math.radians(180.0),
+        max_joint_speed_rad_s: float = MAX_JOINT_SPEED_RAD_S,
         max_cartesian_speed_m_s: float = 0.6,
         safety_approach_scale: float = 0.025,
-        max_position_offset_m: float = 0.25,
         joint_limit_margin_rad: float = math.radians(5.0),
         wrist_limit_margin_rad: float = math.radians(15.0),
         singular_value_limit: float = 0.01,
@@ -57,6 +61,7 @@ class VRTracker:
         self.rtde = rtde
         self.gripper = gripper
         self.rate = float(rate)
+        self._high_follow = high_follow
         self.smooth_step = float(smooth_step)
         self._position_mapping_matrix = self._mapping_matrix(pos_mapping)
         self.wrist_roll_sign = float(wrist_roll_sign)
@@ -64,7 +69,6 @@ class VRTracker:
         self.max_joint_speed_rad_s = float(max_joint_speed_rad_s)
         self.max_cartesian_speed_m_s = float(max_cartesian_speed_m_s)
         self.safety_approach_scale = float(safety_approach_scale)
-        self.max_position_offset_m = float(max_position_offset_m)
         self.joint_limit_margin_rad = float(joint_limit_margin_rad)
         self.wrist_limit_margin_rad = float(wrist_limit_margin_rad)
         self.singular_value_limit = float(singular_value_limit)
@@ -78,6 +82,10 @@ class VRTracker:
 
         if not math.isfinite(self.rate) or self.rate <= 0.0:
             raise ValueError("rate must be positive")
+        if self._high_follow and self.rate > 0.010:
+            raise ValueError(
+                "high-follow CAN-FD requires a planning period of at most 10 ms"
+            )
         if not 0.0 < self.smooth_step <= 1.0:
             raise ValueError("smooth_step must be in (0, 1]")
         if self.wrist_roll_sign not in (-1.0, 1.0):
@@ -88,7 +96,6 @@ class VRTracker:
             self.wrist_roll_gain,
             self.max_joint_speed_rad_s,
             self.max_cartesian_speed_m_s,
-            self.max_position_offset_m,
             self.joint_limit_margin_rad,
             self.wrist_limit_margin_rad,
             self.singular_value_limit,
@@ -98,8 +105,12 @@ class VRTracker:
         )
         if not all(math.isfinite(value) and value > 0.0 for value in positive):
             raise ValueError("tracking gains, limits and thresholds must be positive")
+        if self.max_joint_speed_rad_s > MAX_JOINT_SPEED_RAD_S:
+            raise ValueError("joint planning speed must not exceed 90 deg/s")
 
-        self._maximum_joint_step = self.max_joint_speed_rad_s * self.rate
+        self._maximum_joint_step = min(
+            MAX_JOINT_FRAME_STEP_RAD, self.max_joint_speed_rad_s * self.rate
+        )
         self._maximum_cartesian_step = self.max_cartesian_speed_m_s * self.rate
         if ik_solver is None:
             joint_limits = np.asarray(
@@ -151,6 +162,7 @@ class VRTracker:
         self.requested_wrist: Optional[float] = None
         self.joint_anchor: Optional[np.ndarray] = None
         self.command_joints: Optional[np.ndarray] = None
+        self._last_joint_send_at: Optional[float] = None
         self._next_following_error_check_at: Optional[float] = None
         self._following_error_blocked = False
         self._following_error_reason: Optional[str] = None
@@ -235,14 +247,8 @@ class VRTracker:
         if validate is not None:
             validate(joints, singular_value_limit=self.singular_value_limit)
 
-    def _capture_requested_target(self, controller: np.ndarray) -> bool:
-        """Store the newest finite controller intent; newer frames replace it.
-
-        The workspace is a hard sphere around the Trigger anchor.  A target
-        outside that sphere is projected to its surface instead of throwing
-        the whole frame away.  The projected target is then approached through
-        the normal Cartesian and joint rate limits.
-        """
+    def _capture_requested_target(self, controller: np.ndarray) -> None:
+        """Store the full mapped controller offset as the latest target."""
 
         if (
             self.input_anchor is None
@@ -256,10 +262,6 @@ class VRTracker:
                 controller[:3] - self.input_anchor[:3]
             )
         )
-        translation_norm = float(np.linalg.norm(relative_translation))
-        workspace_limited = translation_norm > self.max_position_offset_m
-        if workspace_limited:
-            relative_translation *= self.max_position_offset_m / translation_norm
         requested_position = self.tool_anchor_position + relative_translation
 
         controller_twist = self.twist.update(controller[3:])
@@ -277,7 +279,14 @@ class VRTracker:
         # half-updated pending target behind.
         self.requested_position = requested_position.copy()
         self.requested_wrist = requested_wrist
-        return workspace_limited
+
+    def _joint_step_limit(self) -> float:
+        if self._last_joint_send_at is None:
+            return self._maximum_joint_step
+        # A tick after an overrun can arrive early relative to the previous
+        # send. Bound that step using the shorter interval.
+        elapsed = time.perf_counter() - self._last_joint_send_at
+        return min(self._maximum_joint_step, self.max_joint_speed_rad_s * elapsed)
 
     def _rate_limit_joint_target(
         self, joints: Sequence[float]
@@ -289,10 +298,29 @@ class VRTracker:
         target = self._clip_joint_target(joints)
         delta = target - self.command_joints
         largest_step = float(np.max(np.abs(delta)))
-        limited = largest_step > self._maximum_joint_step
+        maximum_step = self._joint_step_limit()
+        limited = largest_step > maximum_step
         if limited:
-            delta *= self._maximum_joint_step / largest_step
+            delta *= maximum_step / largest_step
         return self.command_joints + delta, limited
+
+    def _send_joint_target(self, joints: np.ndarray) -> None:
+        if self.command_joints is None:
+            raise ValueError("joint command anchor is not initialized")
+        largest_step = float(np.max(np.abs(joints - self.command_joints)))
+        maximum_step = self._joint_step_limit()
+        if not math.isfinite(largest_step) or largest_step > maximum_step + 1.0e-12:
+            raise ValueError(
+                f"joint command step {math.degrees(largest_step):.3f} deg exceeds "
+                f"the frame/speed limit of {math.degrees(maximum_step):.3f} deg"
+            )
+        if self._high_follow:
+            self.rtde.servo_joint(
+                joints, time=self.rate, high_follow=True, trajectory_mode=2, radio=800
+            )
+            self._last_joint_send_at = time.perf_counter()
+        else:
+            self.rtde.servo_joint(joints, time=self.rate)
 
     def _rate_limit_cartesian_target(
         self,
@@ -580,6 +608,7 @@ class VRTracker:
             self.requested_wrist = float(joints[5])
             self.joint_anchor = joints.copy()
             self.command_joints = joints.copy()
+            self._last_joint_send_at = None
             now = time.monotonic()
             self._next_following_error_check_at = (
                 now + self.following_error_check_period_s
@@ -605,7 +634,7 @@ class VRTracker:
 
         if self.paused or self.command_joints is None:
             return None
-        self.rtde.servo_joint(self.command_joints, time=self.rate)
+        self._send_joint_target(self.command_joints)
         return self.command_joints.copy()
 
     def track(self, user_input: Sequence[float]):
@@ -628,7 +657,7 @@ class VRTracker:
 
         try:
             controller = self._controller_input(user_input)
-            workspace_limited = self._capture_requested_target(controller)
+            self._capture_requested_target(controller)
         except (ValueError, np.linalg.LinAlgError) as exc:
             raise self._warning(f"tracking input rejected: {exc}") from exc
 
@@ -706,7 +735,7 @@ class VRTracker:
                 )
             )
 
-            self.rtde.servo_joint(candidate, time=self.rate)
+            self._send_joint_target(candidate)
             self.command_joints = candidate.copy()
             self._record_sent_command(self.command_joints, time.monotonic())
             # The planner follows what was actually sent.  A partial IK result
@@ -714,11 +743,6 @@ class VRTracker:
             self.target_position = accepted_position.copy()
 
             warning_reasons = []
-            if workspace_limited:
-                warning_reasons.append(
-                    "controller target exceeds the tracking workspace; "
-                    "approaching the projected workspace boundary"
-                )
             if not result.converged or joint_limited or cartesian_limited:
                 warning_reasons.append(
                     "target exceeds one-cycle IK/joint capacity; approaching "

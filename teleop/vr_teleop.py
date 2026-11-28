@@ -241,6 +241,7 @@ def main():
                     rtde,
                     gripper,
                     rate=1.0 / ROBOT_COMMAND_RATE_HZ,
+                    high_follow=True,
                     #smooth_step=0.15,
                     smooth_step=1,
                     # 1:1 distance; flip horizontal axes to match the operator's
@@ -482,7 +483,7 @@ def main():
                         warning_reporter.report(warning)
                         # CAN-FD pass-through expects a continuous stream.  A
                         # held VR target must not create the old self-lock
-                        # where low-follow feedback can never reach the last
+                        # where feedback can never reach the last
                         # accepted target because command transmission stopped.
                         repeated = teleop.keepalive()
                         if repeated is not None:

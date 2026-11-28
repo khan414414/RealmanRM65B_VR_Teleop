@@ -255,7 +255,7 @@ class VRTrackerTests(unittest.TestCase):
         self.assertLess(command[5], self.anchor_joint_6)
         self.assertLessEqual(
             abs(command[5] - self.anchor_joint_6),
-            math.radians(0.9) + 1.0e-12,
+            math.radians(90.0) * self.tracker.rate + 1.0e-12,
         )
 
     def test_large_wrist_frame_is_retained_and_j6_approaches_gradually(self):
@@ -287,7 +287,7 @@ class VRTrackerTests(unittest.TestCase):
         command = self.tracker.track(controller)
         self.assertAlmostEqual(command[5], self.anchor_joint_6, places=12)
 
-    def test_workspace_target_is_projected_and_approached(self):
+    def test_large_controller_offset_is_retained_and_approached(self):
         anchor_position = self.tracker.tool_anchor_position.copy()
         controller = self.anchor.copy()
         controller[0] = 1.0
@@ -297,16 +297,17 @@ class VRTrackerTests(unittest.TestCase):
         self.assertFalse(self.tracker.paused)
         self.assertIsNotNone(command)
         self.assertEqual(len(self.robot.commands), 1)
-        self.assertAlmostEqual(
-            np.linalg.norm(self.tracker.requested_position - anchor_position),
-            self.tracker.max_position_offset_m,
-            places=12,
+        expected_position = anchor_position + 1.5 * (
+            self.tracker.position_mapping_matrix @ (controller[:3] - self.anchor[:3])
+        )
+        np.testing.assert_allclose(
+            self.tracker.requested_position, expected_position, atol=1.0e-12
         )
         self.assertLessEqual(
             np.linalg.norm(self.tracker.target_position - anchor_position),
             self.tracker._maximum_cartesian_step + 1.0e-12,
         )
-        self.assertIn("projected workspace boundary", self.tracker.last_warning_reason)
+        self.assertNotIn("workspace", self.tracker.last_warning_reason or "")
 
         replacement = self.tracker.track(self.anchor)
 
@@ -314,10 +315,6 @@ class VRTrackerTests(unittest.TestCase):
         self.assertEqual(len(self.robot.commands), 2)
         np.testing.assert_allclose(
             self.tracker.requested_position, anchor_position, atol=1.0e-12
-        )
-        self.assertNotIn(
-            "projected workspace boundary",
-            self.tracker.last_warning_reason or "",
         )
 
     def test_nonconverged_partial_ik_is_sent_and_retained_goal_remains(self):
@@ -457,6 +454,60 @@ class VRTrackerTests(unittest.TestCase):
         self.assertAlmostEqual(limited[0] - previous[0], 0.5 * maximum)
         self.assertAlmostEqual(limited[1] - previous[1], -maximum)
         np.testing.assert_allclose(limited[2:], previous[2:])
+
+    def test_joint_command_checks_frame_and_speed_limits_before_sending(self):
+        cases = ((0.1, 6.0, 5.0), (0.01, 2.0, 0.9), (1.0 / 120.0, 1.0, 0.75))
+        for period, requested_deg, maximum_deg in cases:
+            with self.subTest(period=period):
+                tracker = VRTracker(self.robot, FakeGripper(), rate=period)
+                tracker.resume(self.anchor)
+                original = tracker.command_joints.copy()
+                unsafe = original.copy()
+                unsafe[5] += math.radians(requested_deg)
+                limited, was_limited = tracker._rate_limit_joint_target(unsafe)
+                self.assertTrue(was_limited)
+                self.assertAlmostEqual(
+                    math.degrees(limited[5] - original[5]), maximum_deg
+                )
+
+                with patch.object(
+                    tracker,
+                    "_validated_approach_candidate",
+                    return_value=(unsafe, tracker.target_position, 1.0),
+                ):
+                    with self.assertRaisesRegex(
+                        TeleoperationSafetyWarning, "frame/speed limit"
+                    ):
+                        tracker.track(self.anchor)
+                self.assertEqual(self.robot.commands, [])
+                np.testing.assert_array_equal(tracker.command_joints, original)
+
+    def test_high_follow_curve_fitting_applies_to_tracking_and_keepalive(self):
+        period = 1.0 / vr_teleop.ROBOT_COMMAND_RATE_HZ
+        tracker = VRTracker(self.robot, FakeGripper(), rate=period, high_follow=True)
+        tracker.resume(self.anchor)
+        controller = self.anchor.copy()
+        controller[3:] = self.mapped_axis_quaternion((1, 0, 0), 20.0)
+        clock = FakeClock(1.0)
+        with (
+            patch("teleop.vr_tracker.time.perf_counter", clock),
+            patch.object(self.robot, "servo_joint") as send,
+        ):
+            anchor = tracker.track(self.anchor)
+            clock.now += 0.002
+            early = tracker.track(controller)
+            clock.now += period
+            normal = tracker.track(controller)
+            tracker.keepalive()
+
+        self.assertAlmostEqual(math.degrees(early[5] - anchor[5]), 0.18)
+        self.assertAlmostEqual(math.degrees(normal[5] - early[5]), 0.75)
+        self.assertEqual(send.call_count, 4)
+        for _, kwargs in send.call_args_list:
+            self.assertEqual(
+                kwargs, dict(time=period, high_follow=True, trajectory_mode=1, radio=30)
+            )
+        np.testing.assert_array_equal(send.call_args.args[0], normal)
 
     def test_singular_full_candidate_uses_one_slow_validated_step(self):
         controller = self.anchor.copy()
@@ -692,6 +743,7 @@ class ControllerProtocolTests(unittest.TestCase):
         ]
         client.recv.side_effect = chunks
         tracker = Mock(paused=True, joint_limits_rad=(), last_warning_reason=None)
+        tracker_factory = Mock(return_value=tracker)
         tracker.resume.side_effect = lambda _: setattr(tracker, "paused", False)
         tracker.pause.side_effect = lambda: setattr(tracker, "paused", True)
         scheduler = Mock()
@@ -713,7 +765,7 @@ class ControllerProtocolTests(unittest.TestCase):
                 vr_teleop,
                 RM65B=DEFAULT,
                 GripperRequest=DEFAULT,
-                VRTracker=Mock(return_value=tracker),
+                VRTracker=tracker_factory,
                 ConsoleKeyReader=Mock(return_value=key_reader),
                 FixedRateScheduler=Mock(return_value=scheduler),
                 load_calibration=Mock(side_effect=FileNotFoundError),
@@ -722,6 +774,7 @@ class ControllerProtocolTests(unittest.TestCase):
         ):
             vr_teleop.main()
 
+        self.assertTrue(tracker_factory.call_args.kwargs["high_follow"])
         sleep.assert_called_once_with(0.001)
         self.assertEqual(
             select_socket.call_args_list, [call([client], [], [], 0.0)] * (1 + len(chunks))
