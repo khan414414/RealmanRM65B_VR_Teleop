@@ -1,0 +1,18 @@
+{
+  "return_error_mm": 0.01945737916860483,
+  "near_goal_error_at_2s_mm": 0.6022342000018799,
+  "max_joint_acceleration_deg_s2": 30095.47001966938,
+  "max_acceleration_by_joint": [
+    998.3566455980508,
+    14956.151424446205,
+    30095.47001966938,
+    6679.664950604405,
+    2091.0476625308406,
+    0.0
+  ],
+  "warning_count": 0,
+  "first_warnings": [],
+  "median_tick_ms": 1.499800000601681,
+  "p95_tick_ms": 7.65602000064973,
+  "max_tick_ms": 10.952199998428114
+}

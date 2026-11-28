@@ -1,0 +1,82 @@
+{
+  "sampled_joints_deg": [
+    152.4250030517578,
+    31.729000091552738,
+    7.985000133514403,
+    70.51899719238281,
+    -56.34400177001953,
+    -306.17999267578125
+  ],
+  "j5_one_degree_flange_displacement_mm": 2.5132444309398316,
+  "position_task_minimum_singular_value": 0.09219614979854622,
+  "official_universal_singularity_code": 0,
+  "official_analytic_singularity_kind": -2,
+  "official_shoulder_distance_m": 0.2688116729259491,
+  "own_pose_ik_code": 0,
+  "own_pose_ik_output_deg": [
+    152.4250030517578,
+    31.72899436950684,
+    7.985023975372315,
+    70.51898956298828,
+    -56.3440055847168,
+    -306.1799621582031
+  ],
+  "checked_reachable_targets": 3,
+  "orientation_restriction_counterexample": {
+    "known_reachable_joints_deg": [
+      162.68500644752564,
+      18.98176500060291,
+      34.93952668715269,
+      75.0801289383358,
+      -28.95211685212783,
+      -306.17999267578125
+    ],
+    "target_flange_xyz_m": [
+      0.30861222743988037,
+      -0.16676518321037292,
+      0.6949556469917297
+    ],
+    "distance_from_start_cm": 12.49689687775038,
+    "official_safety_passed": true,
+    "fixed_start_orientation_ik_code": 1,
+    "target_own_orientation_ik_code": 0
+  },
+  "controller_joint_limits_deg": [
+    [
+      -183.0,
+      183.0
+    ],
+    [
+      -135.0,
+      135.0
+    ],
+    [
+      -140.0,
+      140.0
+    ],
+    [
+      -360.0,
+      360.0
+    ],
+    [
+      -133.0,
+      133.0
+    ],
+    [
+      -365.0,
+      365.0
+    ]
+  ],
+  "candidate_inside_actual_safe_joint_limits": true,
+  "sampled_joint_interpolation_path_safe": true,
+  "path_rejection_reason": null,
+  "path_max_flange_offset_m": 0.12496896877750381,
+  "current_adapter_3s_simulation": {
+    "final_position_error_mm": 124.96896877750382,
+    "start_j5_deg": -56.34400177001953,
+    "final_j5_deg": -56.34400177001953,
+    "known_reachable_j5_deg": -28.95211685212783,
+    "warning_count": 300,
+    "last_warning": "latest tracking target retained at the last safe command: candidate made no progress toward the retained target; latest target retained for retry"
+  }
+}

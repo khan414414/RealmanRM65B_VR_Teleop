@@ -1,0 +1,11 @@
+{
+  "source_file": ".log_analysis\\vr_pose_guard_verification.jsonl",
+  "diagnostic_records": 175,
+  "motion_records": 3239,
+  "tracking_states": {
+    "True": 175
+  },
+  "guard_fields_present": false,
+  "guard_verified": false,
+  "reason": "Unity was still running the previously compiled diagnostics-only assembly; Assets Refresh requested."
+}

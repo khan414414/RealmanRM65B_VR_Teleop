@@ -1,0 +1,19 @@
+{
+  "source_file": ".log_analysis\\vr_pose_guard_verification_refreshed.jsonl",
+  "duration_s": 59.98869585990906,
+  "counts": {
+    "received": 2963,
+    "layers": 230,
+    "input_invalid": 1291
+  },
+  "valid_diagnostics": 160,
+  "invalid_diagnostics": 70,
+  "valid_diagnostics_match_csv": true,
+  "invalid_diagnostics_have_no_csv": true,
+  "valid_motion_uses_tracked_touch": true,
+  "invalid_reasons": {
+    "right_touch_not_tracked": 24,
+    "position_source_is_not_right_touch": 1267
+  },
+  "guard_verified": true
+}

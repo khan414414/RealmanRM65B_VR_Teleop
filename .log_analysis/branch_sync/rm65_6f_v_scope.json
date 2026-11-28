@@ -1,0 +1,24 @@
+{
+  "branch": "RM65_6F_V",
+  "base_commit": "3e3f8bb4d77193b971df36701771024d6f593769",
+  "allowed_changed_paths": [
+    ".gitignore",
+    "README.md",
+    "teleop/vr_calibration.py",
+    "teleop/vr_protocol.py",
+    "teleop/vr_pose_diagnostics.py",
+    "teleop/vr_teleop.py",
+    "tests/test_vr_calibration.py",
+    "tests/test_vr_pose_diagnostics.py",
+    "tests/test_vr_input_validity.py",
+    "VR-Teleop/Assets/Scripts/SendVRControllerData.cs"
+  ],
+  "protected_files": {
+    "Realman_Control/realman_control.py": "e11bb52ab9c5502729eeb907814ba36d4b1b3eaccd9f3639af7e8cdc91689853",
+    "Realman_Control/rm65_state_logger.py": "7539421e7addbd4881c057dddc9ff2b86940883adc896ce5f1ea3907f1205eab",
+    "teleop/vr_tracker.py": "16884b84fb4624cca62b03a6cb58ce68ea56a22ba424348772d8c964a550c855",
+    "teleop/rm65_decoupled_ik.py": "edde50153a9cfe6cbddcf8e184a053f54132263581dcb7a87854d505c88c05bd",
+    "tests/test_realman_control.py": "cfb78b9a5b6267ed7e804b6dbb1ce0bfd03b1b6d4a4fafdc5298f5cb7febcf4b",
+    "tests/test_rm65_decoupled_ik.py": "b0e9c27e2161e38cc810f5c8c87692ebf3a76e0ae843608d1d4b04264f231885"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "origin_start_host_time": 1794984214.0001435,
+  "origin_end_host_time": 1794984216.8335638,
+  "origin_mean_world_m": [
+    -0.4109306260943413,
+    0.7683873772621155,
+    0.4720901971062024
+  ],
+  "origin_jitter_cm": 0.16578301645136295,
+  "target_start_host_time": 1794984262.443137,
+  "target_end_host_time": 1794984265.276274
+}

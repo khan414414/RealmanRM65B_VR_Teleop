@@ -1,6 +1,7 @@
 import math
 import select
 import socket
+import sys
 import time
 from dataclasses import dataclass
 from typing import Optional
@@ -18,8 +19,10 @@ from teleop.vr_tracker import TeleoperationSafetyWarning, VRTracker
 from Realman_Control.realman_control import RM65B
 
 
-ROBOT_COMMAND_RATE_HZ = 100.0
+ROBOT_COMMAND_RATE_HZ = 120.0
 MAX_FRESH_SAMPLE_AGE_S = 0.050
+WINDOWS_SOCKET_POLL_INTERVAL_S = 0.001
+INPUT_INVALID_PREFIX = b"#VR_INPUT_INVALID "
 
 
 @dataclass(frozen=True)
@@ -68,7 +71,8 @@ class FixedRateScheduler:
         if not math.isfinite(self.rate_hz) or self.rate_hz <= 0.0:
             raise ValueError("rate_hz must be positive")
         self.period_s = 1.0 / self.rate_hz
-        start = time.monotonic() if start_time_s is None else float(start_time_s)
+        # On Windows before Python 3.13, monotonic() has 15.6 ms resolution.
+        start = time.perf_counter() if start_time_s is None else float(start_time_s)
         self.next_deadline_s = start + self.period_s
 
     def timeout(self, now_s):
@@ -89,12 +93,13 @@ class StreamFrequencyReporter:
     def __init__(self, report_interval_s=3.0, *, start_time_s=None):
         self.report_interval_s = float(report_interval_s)
         self._window_started_at = (
-            time.monotonic() if start_time_s is None else float(start_time_s)
+            time.perf_counter() if start_time_s is None else float(start_time_s)
         )
         self._last_sequence = None
         self._last_unity_time = None
         self._meta_rate_hz = None
         self._robot_commands = 0
+        self._robot_ticks = 0
         self._dropped_samples = 0
         self._missed_robot_ticks = 0
 
@@ -130,8 +135,9 @@ class StreamFrequencyReporter:
     def observe_robot_command(self):
         self._robot_commands += 1
 
-    def observe_missed_robot_ticks(self, count):
-        self._missed_robot_ticks += int(count)
+    def observe_robot_tick(self, missed_ticks):
+        self._robot_ticks += 1
+        self._missed_robot_ticks += missed_ticks
 
     def maybe_report(self, now_s, latest_sample_age_s):
         now = float(now_s)
@@ -139,6 +145,7 @@ class StreamFrequencyReporter:
         if elapsed < self.report_interval_s:
             return None
         robot_rate = self._robot_commands / elapsed
+        tick_rate = self._robot_ticks / elapsed
         meta_text = (
             "legacy/unknown"
             if self._meta_rate_hz is None
@@ -151,12 +158,14 @@ class StreamFrequencyReporter:
         )
         message = (
             f"FREQUENCY: Meta/Unity {meta_text}; robot commands "
-            f"{robot_rate:.1f} Hz; latest sample age {age_text}; "
+            f"{robot_rate:.1f} Hz; control ticks {tick_rate:.1f} Hz; "
+            f"latest sample age {age_text}; "
             f"dropped Meta samples {self._dropped_samples}; skipped robot ticks "
             f"{self._missed_robot_ticks}."
         )
         self._window_started_at = now
         self._robot_commands = 0
+        self._robot_ticks = 0
         self._dropped_samples = 0
         self._missed_robot_ticks = 0
         return message
@@ -172,7 +181,7 @@ class SafetyWarningReporter:
 
     def report(self, warning):
         message = str(warning)
-        now = time.monotonic()
+        now = time.perf_counter()
         if (
             message != self._last_message
             or now - self._last_printed_at >= self.repeat_interval_s
@@ -269,6 +278,7 @@ def main():
                 receive_buffer = b""
                 scheduler = FixedRateScheduler(ROBOT_COMMAND_RATE_HZ)
                 frequency_reporter = StreamFrequencyReporter()
+                is_windows = sys.platform == "win32"
                 latest_sample = None
                 latest_sample_received_at = None
                 while True:
@@ -324,10 +334,15 @@ def main():
                                 print("VR calibration request cancelled.")
                             tracking_requires_release = True
 
-                    now = time.monotonic()
+                    timeout = scheduler.timeout(time.perf_counter())
+                    # Winsock's timed select can overrun the control period. Use
+                    # nonblocking readiness checks and Python's precise sleep.
                     readable, _, _ = select.select(
-                        [client_socket], [], [], scheduler.timeout(now)
+                        [client_socket], [], [], 0.0 if is_windows else timeout
                     )
+                    if is_windows and not readable and timeout > 0.0:
+                        time.sleep(min(timeout, WINDOWS_SOCKET_POLL_INTERVAL_S))
+                        continue
                     if readable:
                         chunk = client_socket.recv(4096)
                         if not chunk:
@@ -340,6 +355,26 @@ def main():
                         records = receive_buffer.split(b"\n")
                         receive_buffer = records.pop()
                         for raw_record in records:
+                            if raw_record.startswith(b"#VR_DIAG "):
+                                continue
+                            if raw_record.startswith(INPUT_INVALID_PREFIX):
+                                latest_sample = None
+                                latest_sample_received_at = None
+                                latest_trigger_state = None
+                                tracking_requires_release = True
+                                calibration_waiting_for_release = False
+                                if not teleop.paused:
+                                    teleop.pause()
+                                if calibrator.active:
+                                    print(calibrator.cancel().message)
+                                reason = raw_record[len(INPUT_INVALID_PREFIX):].decode(
+                                    "ascii", errors="replace"
+                                ).strip()
+                                warning_reporter.report(
+                                    "VR tracking lost; release Trigger after tracking "
+                                    f"recovers: {reason}"
+                                )
+                                continue
                             try:
                                 sample = parse_controller_line(
                                     raw_record.decode("ascii")
@@ -350,7 +385,7 @@ def main():
                                 )
                                 continue
 
-                            received_at = time.monotonic()
+                            received_at = time.perf_counter()
                             frequency_reporter.observe_sample(sample)
                             latest_trigger_state = sample.trigger_held
                             if calibration_waiting_for_release:
@@ -377,11 +412,11 @@ def main():
                             latest_sample = sample
                             latest_sample_received_at = received_at
 
-                    now = time.monotonic()
+                    now = time.perf_counter()
                     due, missed_ticks = scheduler.consume_due(now)
                     if not due:
                         continue
-                    frequency_reporter.observe_missed_robot_ticks(missed_ticks)
+                    frequency_reporter.observe_robot_tick(missed_ticks)
                     sample_age = (
                         None
                         if latest_sample_received_at is None

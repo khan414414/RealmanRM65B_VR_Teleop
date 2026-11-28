@@ -1,0 +1,24 @@
+[
+  {
+    "mode": "fast",
+    "exceptions": 0,
+    "first_warnings": [],
+    "max_joint_acceleration_deg_s2": 4491.715053502361,
+    "max_j4_velocity_deg_s": 0.0004791558137580053,
+    "zero_step_fraction": 0.0,
+    "mean_tcp_speed_mm_s": 281.20092642400573,
+    "speed_std_mm_s": 134.7525853558277,
+    "max_step_mm": 4.850539485671
+  },
+  {
+    "mode": "slow",
+    "exceptions": 0,
+    "first_warnings": [],
+    "max_joint_acceleration_deg_s2": 74.24179815686216,
+    "max_j4_velocity_deg_s": 0.00032250353708986913,
+    "zero_step_fraction": 0.0,
+    "mean_tcp_speed_mm_s": 9.002904923411826,
+    "speed_std_mm_s": 0.5817673801012089,
+    "max_step_mm": 0.09986760010828812
+  }
+]

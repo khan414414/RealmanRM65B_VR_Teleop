@@ -1,0 +1,17 @@
+{
+  "total": 96,
+  "failures": [
+    "test_vr_tracker.VRTrackerTests.test_controller_left_maps_to_robot_left",
+    "test_vr_tracker.VRTrackerTests.test_following_hold_captures_latest_goal_without_advancing_command",
+    "test_vr_tracker.VRTrackerTests.test_full_rotation_matrix_maps_controller_xyz",
+    "test_vr_tracker.VRTrackerTests.test_mapped_unity_roll_moves_only_j6",
+    "test_vr_tracker.VRTrackerTests.test_new_controller_frame_replaces_retained_goal_without_fifo",
+    "test_vr_tracker.VRTrackerTests.test_nonconverged_candidate_obeys_actual_cartesian_step_limit",
+    "test_vr_tracker.VRTrackerTests.test_nonconverged_partial_ik_is_sent_and_retained_goal_remains",
+    "test_vr_tracker.VRTrackerTests.test_translation_changes_j1_to_j5_but_not_j6",
+    "test_vr_tracker.VRTrackerTests.test_translation_ratio_converges_one_to_one"
+  ],
+  "errors": [],
+  "skipped": 0,
+  "new_failures": []
+}

@@ -1,0 +1,39 @@
+{
+  "source_file": ".log_analysis\\vr_pose_measurement_repeat.jsonl",
+  "diagnostic_count": 350,
+  "duration_s": 89.879723072052,
+  "native_device_counts": {
+    "Hand Interaction OpenXR": 350
+  },
+  "same_frame_csv_matches": 350,
+  "max_raw_world_difference_m": 0.0,
+  "all_parent_scales_one": true,
+  "stable_windows": [
+    {
+      "start_s": 25,
+      "end_s": 38,
+      "samples": 50,
+      "mean_world_m": [
+        0.1675454369187355,
+        0.7389867603778839,
+        0.2997380596399307
+      ]
+    },
+    {
+      "start_s": 65,
+      "end_s": 85,
+      "samples": 77,
+      "mean_world_m": [
+        -0.0357742298442822,
+        0.7727869509102462,
+        0.2009961786982301
+      ]
+    }
+  ],
+  "stable_window_distance_m": 0.2285416785283453,
+  "limitations": [
+    "Start and end were not explicitly marked; these windows do not establish a measured 12 cm movement.",
+    "The legacy XRNode diagnostic does not identify which InputAction device drove the controller Transform.",
+    "Hand Interaction may be an input-source issue; actual active-control telemetry is required."
+  ]
+}

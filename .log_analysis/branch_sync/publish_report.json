@@ -1,0 +1,53 @@
+{
+  "repository": "https://github.com/khan414414/RealmanRM65B_VR_Teleop",
+  "repository_visibility": "public",
+  "publication_status": "published",
+  "branches": {
+    "RM65BI": {
+      "commit": "4e3b790b02f294c76226c69bb564033783c1ad99",
+      "files": [
+        ".gitignore",
+        "README.md",
+        "Realman_Control/check_connection.py",
+        "Realman_Control/legacy_sdk.py",
+        "Realman_Control/realman_control.py",
+        "Realman_Control/rm65_state_logger.py",
+        "Realman_Control/vendor/README.md",
+        "Realman_Control/vendor/api_4_2_8/RM_Base.dll",
+        "VR-Teleop/Assets/Scripts/SendVRControllerData.cs",
+        "requirements-rm65bi.txt",
+        "teleop/vr_calibration.py",
+        "teleop/vr_pose_diagnostics.py",
+        "teleop/vr_protocol.py",
+        "teleop/vr_teleop.py",
+        "tests/test_legacy_sdk.py",
+        "tests/test_realman_control.py",
+        "tests/test_rm65_state_logger.py",
+        "tests/test_vr_calibration.py",
+        "tests/test_vr_input_validity.py",
+        "tests/test_vr_pose_diagnostics.py"
+      ]
+    },
+    "RM65_6F_V": {
+      "commit": "14920167f6fdcc16ce4d2cfd49271c5a86b29014",
+      "files": [
+        ".gitignore",
+        "README.md",
+        "VR-Teleop/Assets/Scripts/SendVRControllerData.cs",
+        "teleop/vr_calibration.py",
+        "teleop/vr_pose_diagnostics.py",
+        "teleop/vr_protocol.py",
+        "teleop/vr_teleop.py",
+        "tests/test_vr_calibration.py",
+        "tests/test_vr_input_validity.py",
+        "tests/test_vr_pose_diagnostics.py"
+      ]
+    }
+  },
+  "rm65_6f_v_protected_sdk_j6_and_kinematics_unchanged": true,
+  "explicit_public_upload_authorization_received": true,
+  "github_refs_verified": {
+    "RM65BI": "4e3b790b02f294c76226c69bb564033783c1ad99",
+    "RM65_6F_V": "14920167f6fdcc16ce4d2cfd49271c5a86b29014"
+  }
+}

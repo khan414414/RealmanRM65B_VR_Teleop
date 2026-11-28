@@ -1,0 +1,31 @@
+[
+  {
+    "name": "official_current",
+    "exception_count": 1,
+    "max_joint_acceleration_deg_s2": 18000.000000000025,
+    "max_tcp_step_mm": 5.999967929572076,
+    "zero_step_fraction": 0.12,
+    "warnings": [
+      {
+        "tick": 277,
+        "reason": "latest tracking target retained at the last safe command: candidate could not satisfy the Cartesian speed limit; rejected offset discarded, move the controller away from the boundary without releasing Trigger"
+      }
+    ]
+  },
+  {
+    "name": "official_smooth",
+    "exception_count": 0,
+    "max_joint_acceleration_deg_s2": 21711.706231776556,
+    "max_tcp_step_mm": 5.090148487314797,
+    "zero_step_fraction": 0.0033333333333333335,
+    "warnings": []
+  },
+  {
+    "name": "local_previous",
+    "exception_count": 0,
+    "max_joint_acceleration_deg_s2": 6648.790664950952,
+    "max_tcp_step_mm": 5.999968411766387,
+    "zero_step_fraction": 0.20333333333333334,
+    "warnings": []
+  }
+]

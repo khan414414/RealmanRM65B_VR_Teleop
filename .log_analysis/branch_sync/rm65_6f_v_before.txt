@@ -1,0 +1,116 @@
+....................................F...FF....F.F.FF.FF....
+======================================================================
+FAIL: test_controller_left_maps_to_robot_left (test_vr_tracker.VRTrackerTests.test_controller_left_maps_to_robot_left)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\khan\Documents\codes\RealmanRM65B_VR_Teleop\.log_analysis\branch_sync\RM65_6F_V\tests\test_vr_tracker.py", line 137, in test_controller_left_maps_to_robot_left
+    self.assertAlmostEqual(
+AssertionError: np.float64(-0.014949680290680311) != -0.01 within 0.00025 delta (np.float64(0.004949680290680311) difference)
+
+======================================================================
+FAIL: test_following_hold_captures_latest_goal_without_advancing_command (test_vr_tracker.VRTrackerTests.test_following_hold_captures_latest_goal_without_advancing_command)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\khan\Documents\codes\RealmanRM65B_VR_Teleop\.log_analysis\branch_sync\RM65_6F_V\tests\test_vr_tracker.py", line 612, in test_following_hold_captures_latest_goal_without_advancing_command
+    np.testing.assert_allclose(
+  File "C:\Users\khan\.conda\envs\VRControl\Lib\site-packages\numpy\testing\_private\utils.py", line 1780, in assert_allclose
+    assert_array_compare(compare, actual, desired, err_msg=str(err_msg),
+  File "C:\Users\khan\.conda\envs\VRControl\Lib\site-packages\numpy\testing\_private\utils.py", line 988, in assert_array_compare
+    raise AssertionError(msg)
+AssertionError: 
+Not equal to tolerance rtol=1e-07, atol=1e-12
+
+Mismatched elements: 1 / 3 (33.3%)
+Mismatch at index:
+ [0]: 0.15652136326320626 (ACTUAL), 0.16152136326320624 (DESIRED)
+Max absolute difference among violations: 0.005
+Max relative difference among violations: 0.03095566
+ ACTUAL: array([ 1.565214e-01, -1.050265e-17,  6.397097e-01])
+ DESIRED: array([ 1.615214e-01, -1.050265e-17,  6.397097e-01])
+
+======================================================================
+FAIL: test_full_rotation_matrix_maps_controller_xyz (test_vr_tracker.VRTrackerTests.test_full_rotation_matrix_maps_controller_xyz)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\khan\Documents\codes\RealmanRM65B_VR_Teleop\.log_analysis\branch_sync\RM65_6F_V\tests\test_vr_tracker.py", line 156, in test_full_rotation_matrix_maps_controller_xyz
+    self.assertAlmostEqual(
+AssertionError: np.float64(0.014949680290680317) != 0.01 within 0.00025 delta (np.float64(0.004949680290680316) difference)
+
+======================================================================
+FAIL: test_mapped_unity_roll_moves_only_j6 (test_vr_tracker.VRTrackerTests.test_mapped_unity_roll_moves_only_j6)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\khan\Documents\codes\RealmanRM65B_VR_Teleop\.log_analysis\branch_sync\RM65_6F_V\tests\test_vr_tracker.py", line 255, in test_mapped_unity_roll_moves_only_j6
+    self.assertLessEqual(
+AssertionError: np.float64(0.031415926535897934) not less than or equal to 0.015707963268948966
+
+======================================================================
+FAIL: test_new_controller_frame_replaces_retained_goal_without_fifo (test_vr_tracker.VRTrackerTests.test_new_controller_frame_replaces_retained_goal_without_fifo)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\khan\Documents\codes\RealmanRM65B_VR_Teleop\.log_analysis\branch_sync\RM65_6F_V\tests\test_vr_tracker.py", line 438, in test_new_controller_frame_replaces_retained_goal_without_fifo
+    np.testing.assert_allclose(
+  File "C:\Users\khan\.conda\envs\VRControl\Lib\site-packages\numpy\testing\_private\utils.py", line 1780, in assert_allclose
+    assert_array_compare(compare, actual, desired, err_msg=str(err_msg),
+  File "C:\Users\khan\.conda\envs\VRControl\Lib\site-packages\numpy\testing\_private\utils.py", line 988, in assert_array_compare
+    raise AssertionError(msg)
+AssertionError: 
+Not equal to tolerance rtol=1e-07, atol=1e-12
+
+Mismatched elements: 1 / 3 (33.3%)
+Mismatch at index:
+ [0]: 0.24652136326320626 (ACTUAL), 0.22152136326320626 (DESIRED)
+Max absolute difference among violations: 0.025
+Max relative difference among violations: 0.11285593
+ ACTUAL: array([ 2.465214e-01, -1.050265e-17,  6.397097e-01])
+ DESIRED: array([ 2.215214e-01, -1.050265e-17,  6.397097e-01])
+
+======================================================================
+FAIL: test_nonconverged_candidate_obeys_actual_cartesian_step_limit (test_vr_tracker.VRTrackerTests.test_nonconverged_candidate_obeys_actual_cartesian_step_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\khan\Documents\codes\RealmanRM65B_VR_Teleop\.log_analysis\branch_sync\RM65_6F_V\tests\test_vr_tracker.py", line 391, in test_nonconverged_candidate_obeys_actual_cartesian_step_limit
+    self.assertLessEqual(actual_step, planned_step + 1.0e-12)
+AssertionError: np.float64(0.0030711518455929033) not less than or equal to np.float64(0.0020474366118239363)
+
+======================================================================
+FAIL: test_nonconverged_partial_ik_is_sent_and_retained_goal_remains (test_vr_tracker.VRTrackerTests.test_nonconverged_partial_ik_is_sent_and_retained_goal_remains)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\khan\Documents\codes\RealmanRM65B_VR_Teleop\.log_analysis\branch_sync\RM65_6F_V\tests\test_vr_tracker.py", line 351, in test_nonconverged_partial_ik_is_sent_and_retained_goal_remains
+    np.testing.assert_allclose(
+  File "C:\Users\khan\.conda\envs\VRControl\Lib\site-packages\numpy\testing\_private\utils.py", line 1780, in assert_allclose
+    assert_array_compare(compare, actual, desired, err_msg=str(err_msg),
+  File "C:\Users\khan\.conda\envs\VRControl\Lib\site-packages\numpy\testing\_private\utils.py", line 988, in assert_array_compare
+    raise AssertionError(msg)
+AssertionError: 
+Not equal to tolerance rtol=1e-07, atol=1e-12
+
+Mismatched elements: 1 / 3 (33.3%)
+Mismatch at index:
+ [0]: 0.15652136326320626 (ACTUAL), 0.16152136326320624 (DESIRED)
+Max absolute difference among violations: 0.005
+Max relative difference among violations: 0.03095566
+ ACTUAL: array([ 1.565214e-01, -1.050265e-17,  6.397097e-01])
+ DESIRED: array([ 1.615214e-01, -1.050265e-17,  6.397097e-01])
+
+======================================================================
+FAIL: test_translation_changes_j1_to_j5_but_not_j6 (test_vr_tracker.VRTrackerTests.test_translation_changes_j1_to_j5_but_not_j6)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\khan\Documents\codes\RealmanRM65B_VR_Teleop\.log_analysis\branch_sync\RM65_6F_V\tests\test_vr_tracker.py", line 110, in test_translation_changes_j1_to_j5_but_not_j6
+    self.assertAlmostEqual(
+AssertionError: np.float64(-0.0022482606541382455) != -0.0015 within 0.0002 delta (np.float64(0.0007482606541382455) difference)
+
+======================================================================
+FAIL: test_translation_ratio_converges_one_to_one (test_vr_tracker.VRTrackerTests.test_translation_ratio_converges_one_to_one)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\khan\Documents\codes\RealmanRM65B_VR_Teleop\.log_analysis\branch_sync\RM65_6F_V\tests\test_vr_tracker.py", line 123, in test_translation_ratio_converges_one_to_one
+    self.assertAlmostEqual(
+AssertionError: np.float64(-0.0149485327984889) != -0.01 within 0.00025 delta (np.float64(0.0049485327984889) difference)
+
+----------------------------------------------------------------------
+Ran 59 tests in 0.983s
+
+FAILED (failures=9)

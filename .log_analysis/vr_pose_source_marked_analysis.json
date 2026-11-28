@@ -1,0 +1,146 @@
+{
+  "latest_age_s": 0.1508018970489502,
+  "origin_samples": 12,
+  "target_samples": 12,
+  "origin_devices": {
+    "Oculus Touch Controller OpenXR": 12
+  },
+  "target_devices": {
+    "Oculus Touch Controller OpenXR": 12
+  },
+  "layers": {
+    "raw_position": {
+      "origin_m": [
+        -0.4112566237648328,
+        0.7680817047754923,
+        0.46993423253297806
+      ],
+      "target_m": [
+        -0.4605327720443408,
+        0.7003535131613413,
+        0.5168005724747976
+      ],
+      "delta_cm": [
+        -4.9276148279508,
+        -6.7728191614151,
+        4.686633994181955
+      ],
+      "distance_cm": 9.597760440920268,
+      "target_max_jitter_cm": 0.20957660412531123
+    },
+    "local_position": {
+      "origin_m": [
+        -0.4112566237648328,
+        0.7680817047754923,
+        0.46993423253297806
+      ],
+      "target_m": [
+        -0.4605327720443408,
+        0.7003535131613413,
+        0.5168005724747976
+      ],
+      "delta_cm": [
+        -4.9276148279508,
+        -6.7728191614151,
+        4.686633994181955
+      ],
+      "distance_cm": 9.597760440920268,
+      "target_max_jitter_cm": 0.20957660412531123
+    },
+    "world_position": {
+      "origin_m": [
+        -0.4112566237648328,
+        0.7680817047754923,
+        0.46993423253297806
+      ],
+      "target_m": [
+        -0.4605327720443408,
+        0.7003535131613413,
+        0.5168005724747976
+      ],
+      "delta_cm": [
+        -4.9276148279508,
+        -6.7728191614151,
+        4.686633994181955
+      ],
+      "distance_cm": 9.597760440920268,
+      "target_max_jitter_cm": 0.20957660412531123
+    },
+    "sent_position": {
+      "origin_m": [
+        0.46993423253297806,
+        0.4112566237648328,
+        0.7680817047754923
+      ],
+      "target_m": [
+        0.5168005724747976,
+        0.4605327720443408,
+        0.7003535131613413
+      ],
+      "delta_cm": [
+        4.686633994181955,
+        4.9276148279508,
+        -6.7728191614151
+      ],
+      "distance_cm": 9.597760440920268,
+      "target_max_jitter_cm": 0.20957660412531123
+    }
+  },
+  "valid_source_tracking": false,
+  "position_device_ids": {
+    "39": 24
+  },
+  "all_samples_match": true,
+  "scales": [
+    [
+      1.0,
+      1.0,
+      1.0
+    ]
+  ],
+  "accepted_as_valid_measurement": false,
+  "rejection_reason": "All target-window samples from the actual Touch position input have is_tracked=false.",
+  "input_source_transitions": [
+    {
+      "at_s": 0.0,
+      "name": "",
+      "tracked": false
+    },
+    {
+      "at_s": 1.274,
+      "name": "Hand Interaction OpenXR",
+      "tracked": true
+    },
+    {
+      "at_s": 8.286,
+      "name": "",
+      "tracked": false
+    },
+    {
+      "at_s": 23.148,
+      "name": "Oculus Touch Controller OpenXR",
+      "tracked": true
+    },
+    {
+      "at_s": 41.202,
+      "name": "Oculus Touch Controller OpenXR",
+      "tracked": false
+    },
+    {
+      "at_s": 144.254,
+      "name": "Oculus Touch Controller OpenXR",
+      "tracked": true
+    },
+    {
+      "at_s": 144.782,
+      "name": "",
+      "tracked": false
+    },
+    {
+      "at_s": 145.283,
+      "name": "Hand Interaction OpenXR",
+      "tracked": true
+    }
+  ],
+  "physical_distance_claim_cm": 12.0
+}

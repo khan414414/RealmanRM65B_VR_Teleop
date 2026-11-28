@@ -27,7 +27,7 @@ Unity: SendVRControllerData.cs
     ↓ 每个 Meta/Unity XR Update 一帧，附序号和单调时间戳
     ↓ TCP 127.0.0.1:5555
 Python: teleop/vr_teleop.py
-    ↓ 最新值缓冲，固定 100 Hz 绝对时钟重采样
+    ↓ 最新值缓冲，按 120 Hz 控制时钟重采样
     ↓ 相对 XYZ、局部 wrist twist
 VRTracker / RM65DecoupledIK
     ↓ J1～J5 位置逆解，J6 独立腕转
@@ -55,8 +55,8 @@ UR10_RTDE/                         原始 UR10 参考代码，当前入口不使
 | RM65-B 控制器 | `192.168.1.18:8080` | `teleop/vr_teleop.py` |
 | Unity TCP 服务端 | `127.0.0.1:5555` | Unity 场景和 `teleop/vr_teleop.py` |
 | Meta/Unity 发布频率 | XR Runtime 的实际帧率（常见 `72/80/90/120 Hz`） | `SendVRControllerData.cs` |
-| 机械臂命令频率 | 固定 `100 Hz`，错过周期时跳帧而不突发补发 | `teleop/vr_teleop.py` |
-| Python 控制周期 | `0.01 s` | `teleop/vr_teleop.py` |
+| 机械臂命令频率 | 目标 `120 Hz`，错过周期时跳帧而不突发补发 | `teleop/vr_teleop.py` |
+| Python 控制周期 | `1/120 s`（约 `8.33 ms`） | `teleop/vr_teleop.py` |
 | VR→基坐标映射 | 已保存的 `3x3` 标定矩阵；缺失时回退 `diag(-1,-1,1)` | `teleop/vr_teleop.py` |
 | 位置距离比例 | `1:1` | `teleop/vr_tracker.py` |
 | 平滑系数 | `1.0`（不做指数平滑） | `teleop/vr_teleop.py` |
@@ -345,7 +345,7 @@ $env:PYTHONNOUSERSITE="1"
 
 ### `joint target is near a shoulder singularity`
 
-这表示准备发送的目标姿态进入了厂商算法判定的肩部奇异区，不是关节限位，也不是碰撞距离。消息中的 `shoulder distance` 是腕部中心点到肩部奇异平面的距离；默认解析法阈值为 `0.05 m`，数值越接近零越接近肩部奇异。例如 `0.0245 m` 表示约 `2.45 cm`，已经位于默认肩部奇异范围内。程序会保留最新 VR 目标；完整关节步长不安全时，再验证一个正常步长 `2.5%` 的小步并在通过后发送。若小步仍进入奇异区，就以 `100 Hz` 重发最后一个安全目标，不调用慢停，也不会慢速穿过奇异边界。松开 Trigger，用示教器将腕部中心移离基座/肩部奇异平面，并从非奇异姿态重新建立锚点。
+这表示准备发送的目标姿态进入了厂商算法判定的肩部奇异区，不是关节限位，也不是碰撞距离。消息中的 `shoulder distance` 是腕部中心点到肩部奇异平面的距离；默认解析法阈值为 `0.05 m`，数值越接近零越接近肩部奇异。例如 `0.0245 m` 表示约 `2.45 cm`，已经位于默认肩部奇异范围内。程序会保留最新 VR 目标；完整关节步长不安全时，再验证一个正常步长 `2.5%` 的小步并在通过后发送。若小步仍进入奇异区，就按控制周期重发最后一个安全目标，不调用慢停，也不会慢速穿过奇异边界。松开 Trigger，用示教器将腕部中心移离基座/肩部奇异平面，并从非奇异姿态重新建立锚点。
 
 ### 状态记录器收不到数据
 

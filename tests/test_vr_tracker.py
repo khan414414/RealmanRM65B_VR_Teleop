@@ -1,10 +1,11 @@
 import math
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import DEFAULT, MagicMock, Mock, call, patch
 
 import numpy as np
 
+from teleop import vr_teleop
 from teleop.rm65_decoupled_ik import (
     RM65_JOINT_LIMITS_RAD,
     RM65_NOMINAL_POSTURE_RAD,
@@ -676,6 +677,70 @@ class ControllerProtocolTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_controller_line("1,2,3")
 
+    def test_receive_loop_handles_diagnostics_and_tracking_loss(self):
+        diagnostic = b'#VR_DIAG {"values":[' + b",".join([b"0"] * 90) + b"]}\n"
+        client = MagicMock()
+        client.__enter__.return_value = client
+        chunks = [
+            b"1,2,3,0,0,0,1,1,0,1,0.01\n" + diagnostic[:4],
+            diagnostic[4:] + b"1,2,3\n4,2,3,0,0,0,1,1,0,2,0.02\n",
+            b"#VR_INPUT_INVALID right_touch_not_tracked\n"
+            b"5,2,3,0,0,0,1,1,0,3,0.03\n",
+            b"6,2,3,0,0,0,1,0,0,4,0.04\n",
+            b"7,2,3,0,0,0,1,1,0,5,0.05\n",
+            b"",
+        ]
+        client.recv.side_effect = chunks
+        tracker = Mock(paused=True, joint_limits_rad=(), last_warning_reason=None)
+        tracker.resume.side_effect = lambda _: setattr(tracker, "paused", False)
+        tracker.pause.side_effect = lambda: setattr(tracker, "paused", True)
+        scheduler = Mock()
+        scheduler.consume_due.return_value = True, 0
+        scheduler.timeout.return_value = 0.01
+        key_reader = Mock(available=True)
+        key_reader.poll.return_value = ()
+
+        with (
+            patch.object(vr_teleop.socket, "socket", return_value=client),
+            patch.object(
+                vr_teleop.select, "select",
+                side_effect=[([], [], [])] + [([client], [], [])] * len(chunks),
+            ) as select_socket,
+            patch.object(vr_teleop, "sys", SimpleNamespace(platform="win32")),
+            patch.object(vr_teleop.time, "perf_counter", return_value=1.0),
+            patch.object(vr_teleop.time, "sleep") as sleep,
+            patch.multiple(
+                vr_teleop,
+                RM65B=DEFAULT,
+                GripperRequest=DEFAULT,
+                VRTracker=Mock(return_value=tracker),
+                ConsoleKeyReader=Mock(return_value=key_reader),
+                FixedRateScheduler=Mock(return_value=scheduler),
+                load_calibration=Mock(side_effect=FileNotFoundError),
+            ),
+            patch("builtins.print") as output,
+        ):
+            vr_teleop.main()
+
+        sleep.assert_called_once_with(0.001)
+        self.assertEqual(
+            select_socket.call_args_list, [call([client], [], [], 0.0)] * (1 + len(chunks))
+        )
+        self.assertEqual(
+            tracker.track.call_args_list,
+            [call((x, 2, 3, 0, 0, 0, 1)) for x in (1, 4, 7)],
+        )
+        tracker.pause.assert_called_once_with()
+        tracker.keepalive.assert_not_called()
+        malformed = [
+            args[0] for args, _ in output.call_args_list
+            if args[0].startswith("Ignoring malformed controller record")
+        ]
+        self.assertEqual(malformed, [
+            "Ignoring malformed controller record: "
+            "expected 9 or 11 controller fields, received 3"
+        ])
+
 
 class FrequencySynchronizationTests(unittest.TestCase):
     def test_scheduler_skips_missed_ticks_without_bursting(self):
@@ -697,14 +762,16 @@ class FrequencySynchronizationTests(unittest.TestCase):
         )
         for sample in samples:
             reporter.observe_sample(sample)
-        for _ in range(100):
+        for _ in range(97):
+            reporter.observe_robot_tick(0)
             reporter.observe_robot_command()
-        reporter.observe_missed_robot_ticks(2)
+        reporter.observe_robot_tick(2)
 
         message = reporter.maybe_report(1.0, 0.004)
 
         self.assertIn("Meta/Unity 100.0 Hz", message)
-        self.assertIn("robot commands 100.0 Hz", message)
+        self.assertIn("robot commands 97.0 Hz", message)
+        self.assertIn("control ticks 98.0 Hz", message)
         self.assertIn("dropped Meta samples 1", message)
         self.assertIn("skipped robot ticks 2", message)
 

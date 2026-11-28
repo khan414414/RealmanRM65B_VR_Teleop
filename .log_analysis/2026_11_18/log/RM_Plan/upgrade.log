@@ -1,0 +1,52 @@
+Start update Fri Feb 7 15:54:20 UTC 2020
+当前脚本所在的绝对路径:/home/root/data/RM_Plan/rm_plan/updatedownload/RMFirmwareUpdate
+IS_ENGLISH_PACKAGE  NO
+Specified robot type to 65B
+Version 1.4.4
+ROBOT_TYPE 65B:0
+Override robot_type to 0
+/home/root/data/RM_Plan/rm_plan/updatedownload/RMFirmwareUpdate/RMPlanSpace/PlanApp/initconfig
+/home/root/data/RM_Plan/rm_plan/updatedownload/RMFirmwareUpdate/RMPlanSpace/PlanApp/initconfig
+备份目录为:Upgrade20-02-07-15-54-21
+拷贝 /home/root/data/RM_Plan/rm_plan/updatedownload/RMFirmwareUpdate /home/root/.RMUpdateDir/factoryReset/
+应用程序的工作目录：/home/root/
+更新文件: /home/root//RMPlanSpace/PlanApp/RMPlan
+更新文件: /home/root//RMPlanSpace/PlanApp/RMPlan_Start.sh
+更新文件: /home/root//RMPlanSpace/PlanApp/initconfig/config.ini
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/PlanApp/script/sdio_wifi_setup.sh
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/PlanApp/script/autoSync.sh
+更新文件: /home/root//RMPlanSpace/RMCtrlSpace/ctrlUpdate.tar.gz
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/third-party/bin/thttpd
+更新文件: /home/root//RMPlanSpace/third-party/config/thttpd.conf
+更新文件: /home/root//RMPlanSpace/third-party/lib/python-api.tar
+更新文件: /home/root//RMPlanSpace/web-server/RM_WebServer
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/web-server/RM_WebServer.sh
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/web-server/etc/ssl/ca.crt
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/web-server/etc/ssl/ca.key
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/web-server/etc/ssl/client.crt
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/web-server/etc/ssl/client.key
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/web-server/etc/ssl/client.p12
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/web-server/etc/ssl/README.txt
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/web-server/etc/ssl/server.crt
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/web-server/etc/ssl/server.key
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/web-server/etc/templates/demo-de.tpl
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/web-server/etc/templates/demo.tpl
+文件的内容没有变化，不需要更新　文件路径: /home/root//RMPlanSpace/web-server/etc/WebApp.ini
+删除目录/home/root//RMPlanSpace/web-server/data/python-api
+删除文件:/home/root//RMPlanSpace/web-html/index.html
+delete /home/root//RMPlanSpace/web-html/index.html
+删除文件:/home/root//RMPlanSpace/web-html/favicon.ico
+delete /home/root//RMPlanSpace/web-html/favicon.ico
+删除目录/home/root//RMPlanSpace/web-html/css
+删除目录/home/root//RMPlanSpace/web-html/js
+删除文件:/home/root//RMPlanSpace/web-html/fonts/*.ttf
+delete /home/root//RMPlanSpace/web-html/fonts/*.ttf
+删除文件:/home/root//RMPlanSpace/web-html/fonts/*.woff
+delete /home/root//RMPlanSpace/web-html/fonts/*.woff
+删除目录/home/root//RMPlanSpace/web-html/png
+删除目录/home/root//RMPlanSpace/web-html/img
+拷贝 /home/root/data/RM_Plan/rm_plan/updatedownload/RMFirmwareUpdate/RMPlanSpace/web-html /home/root//RMPlanSpace
+更新文件: /home/root//RMPlanSpace/version.conf
+>>>>> Write Autostart
+write autostart /home/root/RMPlanSpace/web-server/RM_WebServer.sh
+>>>>> Upgrade complete
